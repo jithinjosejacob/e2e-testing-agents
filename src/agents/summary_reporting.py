@@ -5,6 +5,8 @@ from pathlib import Path
 from datetime import datetime
 
 from ..models.execution import TestStatus
+from ..tools.slack_tool import SlackTool
+from ..config import get_settings
 
 
 class SummaryReportingAgent:
@@ -15,8 +17,20 @@ class SummaryReportingAgent:
     status, failure details, and coverage analysis.
     """
 
-    def __init__(self):
+    def __init__(self, slack_webhook_url: str | None = None):
         self.name = "SummaryReportingAgent"
+        self.slack_tool = None
+
+        # Try to get Slack webhook from settings if not provided
+        if slack_webhook_url:
+            self.slack_tool = SlackTool(slack_webhook_url)
+        else:
+            try:
+                settings = get_settings()
+                if settings.slack_webhook_url:
+                    self.slack_tool = SlackTool(settings.slack_webhook_url)
+            except Exception:
+                pass  # Slack is optional
 
     async def __call__(self, state: dict[str, Any]) -> dict[str, Any]:
         """
@@ -35,9 +49,13 @@ class SummaryReportingAgent:
             # Save markdown report
             report_path = self._save_markdown_report(state, markdown_summary)
 
+            # Send Slack notification
+            slack_result = await self._send_slack_notification(state)
+
             return {
                 "summary": summary,
                 "report_path": report_path,
+                "slack_notification": slack_result,
                 "current_step": "summary_complete",
                 "completed_steps": ["summary"],
             }
@@ -312,6 +330,83 @@ class SummaryReportingAgent:
         report_path.write_text(content)
 
         return str(report_path)
+
+    async def _send_slack_notification(self, state: dict[str, Any]) -> dict[str, Any]:
+        """Send test report notification to Slack."""
+        if not self.slack_tool:
+            return {"sent": False, "reason": "Slack not configured"}
+
+        try:
+            jira_issue = state.get("jira_issue")
+            execution_result = state.get("execution_result")
+
+            if not execution_result:
+                return {"sent": False, "reason": "No execution results available"}
+
+            # Get Jira base URL for links
+            try:
+                settings = get_settings()
+                jira_base_url = settings.jira_base_url.rstrip("/")
+            except Exception:
+                jira_base_url = None
+
+            # Prepare failed tests
+            failed_tests = []
+            passed_tests = []
+
+            for result in execution_result.test_results:
+                test_info = {
+                    "title": result.test_title,
+                    "test_key": result.test_key,
+                    "error": result.error_message or "",
+                }
+                if result.status == TestStatus.FAIL:
+                    failed_tests.append(test_info)
+                elif result.status == TestStatus.PASS:
+                    passed_tests.append(test_info)
+
+            # Calculate duration
+            duration = None
+            if execution_result.start_time and execution_result.end_time:
+                duration = (execution_result.end_time - execution_result.start_time).total_seconds()
+
+            # Calculate coverage
+            acceptance_criteria_count = None
+            test_cases_count = None
+            coverage_ratio = None
+
+            test_case_set = state.get("test_case_set")
+            if jira_issue and test_case_set:
+                acceptance_criteria_count = len(jira_issue.acceptance_criteria)
+                test_cases_count = len(test_case_set.test_cases)
+                if acceptance_criteria_count > 0:
+                    coverage_ratio = (test_cases_count / acceptance_criteria_count) * 100
+
+            # Send the report
+            result = await self.slack_tool.send_test_report(
+                issue_key=jira_issue.issue_key if jira_issue else "Unknown",
+                title=jira_issue.title if jira_issue else "Test Execution",
+                total_tests=execution_result.total_tests,
+                passed=execution_result.passed_tests,
+                failed=execution_result.failed_tests,
+                skipped=execution_result.skipped_tests,
+                pass_rate=(execution_result.passed_tests / execution_result.total_tests * 100)
+                if execution_result.total_tests > 0
+                else 0,
+                execution_key=execution_result.execution_key,
+                duration=duration,
+                failed_tests=failed_tests,
+                passed_tests=passed_tests,
+                jira_base_url=jira_base_url,
+                acceptance_criteria_count=acceptance_criteria_count,
+                test_cases_count=test_cases_count,
+                coverage_ratio=coverage_ratio,
+            )
+
+            return {"sent": result.get("success", False), "details": result}
+
+        except Exception as e:
+            return {"sent": False, "error": str(e)}
 
 
 def create_summary_reporting_node():

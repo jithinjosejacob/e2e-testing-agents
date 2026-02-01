@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # MCP Configuration (optional)
     mcp_server_url: str | None = Field(None, alias="MCP_SERVER_URL")
 
+    # Slack Configuration (optional)
+    slack_webhook_url: str | None = Field(None, alias="SLACK_WEBHOOK_URL")
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
