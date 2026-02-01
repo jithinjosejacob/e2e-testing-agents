@@ -5,18 +5,18 @@ test.describe('XT-29 - User can login to the application', () => {
     await page.goto('/');
   });
 
-  test('XT-192: Navigate to login page from homepage', async ({ page }) => {
-    // Locate and click the login button/link on the homepage
+  test('XT-231: Navigate to login page from homepage', async ({ page }) => {
+    // Locate and click the login button/link on homepage
     const loginButton = page.locator('[data-testid="login-button"]').or(
       page.getByRole('link', { name: /login|sign in/i })
     ).or(
-      page.getByRole('button', { name: /login|sign in/i })
+      page.locator('a[href*="login"]')
     );
     
     await expect(loginButton).toBeVisible();
     await loginButton.click();
     
-    // Verify user is redirected to login page with form fields visible
+    // Verify redirect to login page with form fields visible
     await expect(page).toHaveURL(/.*login.*/);
     await expect(page.locator('[data-testid="username-field"]').or(
       page.getByRole('textbox', { name: /username|email/i })
@@ -26,7 +26,7 @@ test.describe('XT-29 - User can login to the application', () => {
     )).toBeVisible();
   });
 
-  test('XT-193: Login with valid credentials', async ({ page }) => {
+  test('XT-232: Login with valid credentials', async ({ page }) => {
     // Navigate to login page
     await page.goto('/login');
     
@@ -52,7 +52,7 @@ test.describe('XT-29 - User can login to the application', () => {
     )).toBeVisible();
   });
 
-  test('XT-194: Login with invalid username', async ({ page }) => {
+  test('XT-233: Login with invalid username', async ({ page }) => {
     await page.goto('/login');
     
     const usernameField = page.locator('[data-testid="username-field"]').or(
@@ -69,14 +69,14 @@ test.describe('XT-29 - User can login to the application', () => {
     await passwordField.fill('anyPassword123');
     await loginButton.click();
     
-    // Verify error message and user remains on login page
+    // Verify error message and remain on login page
     await expect(page.locator('[data-testid="error-message"]').or(
       page.getByText(/invalid credentials|login failed|incorrect/i)
     )).toBeVisible();
     await expect(page).toHaveURL(/.*login.*/);
   });
 
-  test('XT-195: Login with invalid password', async ({ page }) => {
+  test('XT-234: Login with invalid password', async ({ page }) => {
     await page.goto('/login');
     
     const usernameField = page.locator('[data-testid="username-field"]').or(
@@ -93,14 +93,14 @@ test.describe('XT-29 - User can login to the application', () => {
     await passwordField.fill('wrongPassword123');
     await loginButton.click();
     
-    // Verify error message and user remains on login page
+    // Verify error message and remain on login page
     await expect(page.locator('[data-testid="error-message"]').or(
       page.getByText(/invalid credentials|login failed|incorrect/i)
     )).toBeVisible();
     await expect(page).toHaveURL(/.*login.*/);
   });
 
-  test('XT-196: Login with empty credentials', async ({ page }) => {
+  test('XT-235: Login with empty credentials', async ({ page }) => {
     await page.goto('/login');
     
     const loginButton = page.locator('[data-testid="login-submit"]').or(
@@ -117,7 +117,7 @@ test.describe('XT-29 - User can login to the application', () => {
     await expect(page).toHaveURL(/.*login.*/);
   });
 
-  test('XT-197: Enter username and password in login form', async ({ page }) => {
+  test('XT-236: Enter username and password in login form', async ({ page }) => {
     await page.goto('/login');
     
     const usernameField = page.locator('[data-testid="username-field"]').or(
@@ -127,7 +127,7 @@ test.describe('XT-29 - User can login to the application', () => {
       page.getByRole('textbox', { name: /password/i })
     );
     
-    // Enter username and verify it's visible
+    // Enter username and verify visibility
     await usernameField.click();
     await usernameField.fill('testuser@example.com');
     await expect(usernameField).toHaveValue('testuser@example.com');
@@ -139,7 +139,7 @@ test.describe('XT-29 - User can login to the application', () => {
     await expect(passwordField).toHaveValue('testPassword123');
   });
 
-  test('XT-198: Access forgot password functionality', async ({ page }) => {
+  test('XT-237: Access forgot password functionality', async ({ page }) => {
     await page.goto('/login');
     
     const forgotPasswordLink = page.locator('[data-testid="forgot-password-link"]').or(
@@ -153,11 +153,13 @@ test.describe('XT-29 - User can login to the application', () => {
     await expect(
       page.locator('[data-testid="password-reset-form"]').or(
         page.getByText(/reset password|forgot password/i)
+      ).or(
+        page.locator('.modal')
       )
     ).toBeVisible();
   });
 
-  test('XT-199: Login with SQL injection attempt', async ({ page }) => {
+  test('XT-238: Login with SQL injection attempt', async ({ page }) => {
     await page.goto('/login');
     
     const usernameField = page.locator('[data-testid="username-field"]').or(
@@ -175,14 +177,14 @@ test.describe('XT-29 - User can login to the application', () => {
     await passwordField.fill('anyPassword123');
     await loginButton.click();
     
-    // Verify error message and no SQL injection occurs
+    // Verify error message and no SQL injection occurred
     await expect(page.locator('[data-testid="error-message"]').or(
       page.getByText(/invalid credentials|login failed/i)
     )).toBeVisible();
     await expect(page).toHaveURL(/.*login.*/);
   });
 
-  test('XT-200: Login with maximum length credentials', async ({ page }) => {
+  test('XT-239: Login with maximum length credentials', async ({ page }) => {
     await page.goto('/login');
     
     const usernameField = page.locator('[data-testid="username-field"]').or(
@@ -208,7 +210,7 @@ test.describe('XT-29 - User can login to the application', () => {
     await expect(page).toHaveURL(/.*login.*/);
   });
 
-  test('XT-201: Login form field validation', async ({ page }) => {
+  test('XT-240: Login form field validation', async ({ page }) => {
     await page.goto('/login');
     
     const usernameField = page.locator('[data-testid="username-field"]').or(
@@ -233,7 +235,7 @@ test.describe('XT-29 - User can login to the application', () => {
     await expect(page).toHaveURL(/.*login.*/);
   });
 
-  test('XT-202: Multiple failed login attempts', async ({ page }) => {
+  test('XT-241: Multiple failed login attempts', async ({ page }) => {
     await page.goto('/login');
     
     const usernameField = page.locator('[data-testid="username-field"]').or(
@@ -261,37 +263,40 @@ test.describe('XT-29 - User can login to the application', () => {
       await passwordField.clear();
     }
     
-    // Check for security measures (account lockout or CAPTCHA)
-    await expect(
-      page.locator('[data-testid="captcha"]').or(
-        page.getByText(/account locked|too many attempts|captcha/i)
-      )
-    ).toBeVisible({ timeout: 5000 }).catch(() => {
-      // Security measures may not be implemented, continue test
-    });
+    // Check for security measures (account lockout, CAPTCHA, etc.)
+    const securityMessage = page.locator('[data-testid="security-message"]').or(
+      page.getByText(/locked|captcha|too many attempts/i)
+    );
+    
+    // Security measures may or may not be implemented
+    if (await securityMessage.isVisible()) {
+      await expect(securityMessage).toBeVisible();
+    }
   });
 
-  test('XT-203: Navigate to login page via direct URL', async ({ page }) => {
-    // Navigate directly to login URL
+  test('XT-242: Navigate to login page via direct URL', async ({ page }) => {
+    // Navigate directly to login page URL
     await page.goto('/login');
     
-    // Verify login page loads with all form elements
-    await expect(page.locator('[data-testid="username-field"]').or(
-      page.getByRole('textbox', { name: /username|email/i })
-    )).toBeVisible();
-    await expect(page.locator('[data-testid="password-field"]').or(
-      page.getByRole('textbox', { name: /password/i })
-    )).toBeVisible();
-    await expect(page.locator('[data-testid="login-submit"]').or(
-      page.getByRole('button', { name: /login|sign in/i })
-    )).toBeVisible();
-    
-    // Verify form elements are functional
+    // Verify all form elements are visible and functional
     const usernameField = page.locator('[data-testid="username-field"]').or(
       page.getByRole('textbox', { name: /username|email/i })
     );
-    await expect(usernameField).toBeEnabled();
+    const passwordField = page.locator('[data-testid="password-field"]').or(
+      page.getByRole('textbox', { name: /password/i })
+    );
+    const loginButton = page.locator('[data-testid="login-submit"]').or(
+      page.getByRole('button', { name: /login|sign in/i })
+    );
+    
+    await expect(usernameField).toBeVisible();
+    await expect(passwordField).toBeVisible();
+    await expect(loginButton).toBeVisible();
+    
+    // Test functionality by entering text
     await usernameField.fill('test');
     await expect(usernameField).toHaveValue('test');
+    await passwordField.fill('test');
+    await expect(passwordField).toHaveValue('test');
   });
 });

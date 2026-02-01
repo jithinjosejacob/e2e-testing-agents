@@ -282,6 +282,9 @@ ANTHROPIC_API_KEY=your-anthropic-api-key
 
 ### Run the Agent
 
+python3 -m venv .venv
+source .venv/bin/activate
+
 Process a Jira issue through the full E2E testing workflow:
 
 ```bash
@@ -297,7 +300,7 @@ python -m src.main ISSUE-KEY -v
 ### Example
 
 ```bash
-python -m src.main XT-29 -v
+python3 -m src.main XT-29 -v
 ```
 
 This will:
